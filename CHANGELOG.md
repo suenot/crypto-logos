@@ -4,8 +4,12 @@ This project follows Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
 ### Added
 
+- Square flags: 277 country, region and organization flags from flag-icons 7.8.0 (MIT) as SVG originals under `flag-logos/` and 96px WebP thumbnails under `flag-logos/sm/`, a Flags tab in the gallery, `/flag/{code}` download routes and `/index/flags.json`. Apps can show a flag next to a language or a country, for example in a language picker.
+- `/version` reports the deployed version.
 - Service logo catalog: 54 market data, news, on-chain, signal, broker, DEX, MCP registry and tool logos under `service-logos/`, a Services tab in the gallery, and `/service/{slug}` download routes.
 - AI logo catalog and archive with SVG originals, 96px WebP thumbnails, and Worker download routes.
 - Searchable coin and exchange gallery with downloads and embedding examples.

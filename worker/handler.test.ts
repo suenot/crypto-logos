@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { AiLogo, Coin, Exchange, ServiceLogo } from "../data/catalog";
+import type { AiLogo, Coin, Exchange, FlagLogo, ServiceLogo } from "../data/catalog";
 import { createHandler, type Environment, type IconCache } from "./handler";
 
 const coins: Coin[] = [
@@ -18,6 +18,9 @@ const ai: AiLogo[] = [
 ];
 const services: ServiceLogo[] = [
   { slug: "coingecko", name: "CoinGecko", kind: "data", file: "coingecko.png", sm: "coingecko.webp" },
+];
+const flags: FlagLogo[] = [
+  { slug: "gb-sct", name: "Scotland", kind: "region", file: "gb-sct.svg", sm: "gb-sct.webp" },
 ];
 const claudeCodeSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h2v2z"/></svg>';
 
@@ -238,6 +241,19 @@ describe("storage paths", () => {
     expect(await stored.text()).toBe("full");
     expect(stored.headers.get("Content-Type")).toBe("image/png");
     const unknown = await handle(new Request("https://icons.test/service/unknown"), env);
+    expect(unknown.headers.get("x-icons-fallback")).toBe("1");
+  });
+
+  test("serves flags by code and by storage path", async () => {
+    const { env } = setup({ "flag-logos/gb-sct.svg": "full", "flag-logos/sm/gb-sct.webp": "small" });
+    const handle = createHandler(coins, exchanges, ai, undefined, services, flags);
+    expect(await (await handle(new Request("https://icons.test/flag/GB-SCT"), env)).text()).toBe("small");
+    expect(await (await handle(new Request("https://icons.test/flag/gb-sct.svg"), env)).text()).toBe("full");
+    const stored = await handle(new Request("https://icons.test/flag-logos/gb-sct.svg"), env);
+    expect(await stored.text()).toBe("full");
+    expect(stored.headers.get("Content-Type")).toBe("image/svg+xml");
+    expect((await handle(new Request("https://icons.test/flag-logos/sm/gb-sct.webp"), env)).headers.get("Content-Type")).toBe("image/webp");
+    const unknown = await handle(new Request("https://icons.test/flag/zz"), env);
     expect(unknown.headers.get("x-icons-fallback")).toBe("1");
   });
 });

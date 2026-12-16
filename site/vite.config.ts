@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import solid from 'vite-plugin-solid';
 import { defineConfig, type Plugin } from 'vite';
-import type { AiLogo, AiRow, Coin, CoinRow, Exchange, ExchangeRow, ServiceLogo, ServiceRow } from '../data/catalog';
+import type { AiLogo, AiRow, Coin, CoinRow, Exchange, ExchangeRow, FlagLogo, FlagRow, ServiceLogo, ServiceRow } from '../data/catalog';
 import { createHandler, type Environment } from '../worker/handler';
 
 const siteDirectory = fileURLToPath(new URL('.', import.meta.url));
@@ -12,13 +12,16 @@ const dataDirectory = path.resolve(siteDirectory, '../data');
 const iconsDirectory = path.resolve(siteDirectory, '../icons');
 const cdnOrigin = 'https://logos.listingapis.com';
 
-type IndexKind = 'coins' | 'exchanges' | 'ai' | 'services';
+type IndexKind = 'coins' | 'exchanges' | 'ai' | 'services' | 'flags';
 
 async function readIndex<T>(kind: IndexKind): Promise<T[]> {
   return JSON.parse(await readFile(path.join(dataDirectory, `${kind}.json`), 'utf8'));
 }
 
 async function compactIndex(kind: IndexKind): Promise<string> {
+  if (kind === 'flags') {
+    return JSON.stringify((await readIndex<FlagLogo>('flags')).map(({ slug, name, file, sm, kind: group }): FlagRow => [slug, name, file, sm, group]));
+  }
   if (kind === 'services') {
     return JSON.stringify((await readIndex<ServiceLogo>('services')).map(({ slug, name, file, sm, kind: group }): ServiceRow => [slug, name, file, sm, group]));
   }
@@ -35,7 +38,7 @@ type Next = (error?: unknown) => void;
 
 async function serveIndex(request: IncomingMessage, response: ServerResponse, next: Next) {
   const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
-  const match = /^\/index\/(coins|exchanges|ai|services)\.json$/.exec(pathname);
+  const match = /^\/index\/(coins|exchanges|ai|services|flags)\.json$/.exec(pathname);
   if (!match || request.method !== 'GET') {
     next();
     return;
@@ -50,16 +53,16 @@ async function serveIndex(request: IncomingMessage, response: ServerResponse, ne
 }
 
 async function createIconMiddleware() {
-  const [coins, exchanges, ai, services] = await Promise.all([readIndex<Coin>('coins'), readIndex<Exchange>('exchanges'), readIndex<AiLogo>('ai'), readIndex<ServiceLogo>('services')]);
-  const handle = createHandler(coins, exchanges, ai, undefined, services);
-  // Local Vite uses the public CDN for coins and exchanges and the local icons/ folder for AI and service logos.
+  const [coins, exchanges, ai, services, flags] = await Promise.all([readIndex<Coin>('coins'), readIndex<Exchange>('exchanges'), readIndex<AiLogo>('ai'), readIndex<ServiceLogo>('services'), readIndex<FlagLogo>('flags')]);
+  const handle = createHandler(coins, exchanges, ai, undefined, services, flags);
+  // Local Vite uses the public CDN for coins and exchanges and the local icons/ folder for AI, service and flag logos.
   // The deployed Worker reads the R2 binding.
   const env: Environment = {
     LOGOS: {
       async get(key) {
-        const localGroup = /^(ai|service)-logos\/(sm\/)?/.exec(key);
+        const localGroup = /^(ai|service|flag)-logos\/(sm\/)?/.exec(key);
         if (localGroup) {
-          const folder = localGroup[1] === 'ai' ? 'ai' : 'services';
+          const folder = localGroup[1] === 'ai' ? 'ai' : localGroup[1] === 'flag' ? 'flags' : 'services';
           const local = path.join(iconsDirectory, localGroup[2] ? `sm/${folder}/` : `${folder}/`, key.slice(localGroup[0].length));
           if (!local.startsWith(iconsDirectory + path.sep)) return null;
           try {
@@ -82,7 +85,7 @@ async function createIconMiddleware() {
   };
   return async (request: IncomingMessage, response: ServerResponse, next: Next) => {
     const url = new URL(request.url ?? '/', 'http://localhost');
-    if (!/^\/(coin|exchange|ai|service)(-logos)?\//.test(url.pathname)) {
+    if (!/^\/(coin|exchange|ai|service|flag)(-logos)?\//.test(url.pathname)) {
       next();
       return;
     }
@@ -101,7 +104,7 @@ function iconData(): Plugin {
   return {
     name: 'icon-data',
     async generateBundle() {
-      for (const kind of ['coins', 'exchanges', 'ai', 'services'] as const) {
+      for (const kind of ['coins', 'exchanges', 'ai', 'services', 'flags'] as const) {
         this.emitFile({ type: 'asset', fileName: `index/${kind}.json`, source: await compactIndex(kind) });
       }
     },
