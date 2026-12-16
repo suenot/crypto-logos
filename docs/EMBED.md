@@ -14,9 +14,11 @@ Base: `https://logos.marketmaker.cc`
 | AI thumbnail, 96px WebP | `/ai-logos/sm/<slug>.webp` |
 | Service original, SVG or PNG | `/service-logos/<file>` |
 | Service thumbnail, 96px WebP | `/service-logos/sm/<slug>.webp` |
+| Flag original, square SVG | `/flag-logos/<code>.svg` |
+| Flag thumbnail, 96px WebP | `/flag-logos/sm/<code>.webp` |
 
 - The coin file name is the lowercase ticker. Tickers with special characters are URL-encoded (`$TRUMP`, CJK symbols).
-- Read the exact `file` from `data/coins.json`, `data/exchanges.json`, `data/ai.json`, or `data/services.json` in this repository, or copy it from the panel on logos.marketmaker.cc. AI originals are always `.svg`. Thumbnails are always `.webp`.
+- Read the exact `file` from `data/coins.json`, `data/exchanges.json`, `data/ai.json`, `data/services.json`, or `data/flags.json` in this repository, or copy it from the panel on logos.marketmaker.cc. AI and flag originals are always `.svg`. A flag code is the lowercase ISO 3166-1 alpha-2 code (`de`, `us`), a subdivision such as `gb-sct`, or a group such as `eu`. Thumbnails are always `.webp`.
 - To see how the listing project builds these URLs, read `~/projects/trading/listing`.
 
 **HTML**
@@ -41,4 +43,4 @@ Base: `https://logos.marketmaker.cc`
 
 The site is for browsing, searching and downloading (single files, or the whole library as a ZIP from GitHub). The page uses same-origin download helpers `/coin/{SYMBOL}?size=full|sm`, `/exchange/{slug}?size=full|sm`, `/ai/{slug}?size=full|sm`, and `/service/{slug}?size=full|sm`. The AI helper returns an SVG for `size=full` and defaults to the WebP thumbnail. Unknown AI slugs return an SVG monogram.
 
-The site serves compact catalogs at `/index/coins.json`, `/index/exchanges.json`, `/index/ai.json`, and `/index/services.json`. Use the storage paths in the table for embeds.
+The site serves compact catalogs at `/index/coins.json`, `/index/exchanges.json`, `/index/ai.json`, `/index/services.json`, and `/index/flags.json`. Use the storage paths in the table for embeds.

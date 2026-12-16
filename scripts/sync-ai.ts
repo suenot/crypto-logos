@@ -130,15 +130,19 @@ function run(command: string[], cwd: string): string {
 
 export async function unpackSource(source: Source, temp: string): Promise<string> {
   const { name, version } = packages[source]
+  return unpackPackage(name, version, temp, source, process.env.AI_LOGO_TARBALL_DIR)
+}
+
+/** Unpacks a pinned npm package, or its tarball from localArchives, and returns the package root. */
+export async function unpackPackage(name: string, version: string, temp: string, directoryName: string, localArchives?: string): Promise<string> {
   const archiveName = `${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`
-  const localArchives = process.env.AI_LOGO_TARBALL_DIR
   const spec = localArchives ? resolve(localArchives, archiveName) : `${name}@${version}`
   const [{ filename }] = JSON.parse(run([
     "npm", "pack", "--json", "--ignore-scripts", "--registry=https://registry.npmjs.org",
     "--userconfig=/dev/null", `--globalconfig=${join(temp, "npm-global.conf")}`,
     `--cache=${join(temp, "npm-cache")}`, spec,
   ], temp)) as { filename: string }[]
-  const directory = join(temp, source)
+  const directory = join(temp, directoryName)
   await mkdir(directory)
   run(["tar", "-xf", join(temp, filename), "-C", directory], temp)
   const root = join(directory, "package")

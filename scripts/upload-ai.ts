@@ -3,12 +3,14 @@ import { join, resolve } from "node:path"
 
 const bucket = "listingapis-logos"
 const types: Record<string, string> = { ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp" }
-// AI and service logos are generated in this repository, so this script uploads them to R2.
+// AI, service and flag logos are generated in this repository, so this script uploads them to R2.
 const groups = [
   { directory: "icons/ai", prefix: "ai-logos", extensions: [".svg"] },
   { directory: "icons/sm/ai", prefix: "ai-logos/sm", extensions: [".webp"] },
   { directory: "icons/services", prefix: "service-logos", extensions: [".svg", ".png"] },
   { directory: "icons/sm/services", prefix: "service-logos/sm", extensions: [".webp"] },
+  { directory: "icons/flags", prefix: "flag-logos", extensions: [".svg"] },
+  { directory: "icons/sm/flags", prefix: "flag-logos/sm", extensions: [".webp"] },
 ]
 
 async function uploadAi(args: string[]) {
